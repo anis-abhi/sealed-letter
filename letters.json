@@ -1,0 +1,12 @@
+[
+  {
+    "id": "letter-01",
+    "label": "Letter 01",
+    "file": "./letter-01.enc"
+  },
+  {
+    "id": "letter-02",
+    "label": "Letter 02",
+    "file": "./letter-02.enc"
+  }
+]
