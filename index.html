@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sealed Letter — আনিস অভি</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="vault">
+    <header class="vault-header">
+      <p class="eyebrow">AES-256-GCM · CLIENT-SIDE</p>
+      <h1>Sealed Letter</h1>
+      <p class="subtitle">Decrypted locally in your browser. Nothing is sent to a server.</p>
+    </header>
+
+    <form id="unlock-form" class="unlock-box" autocomplete="off">
+      <label for="passphrase">Passphrase</label>
+      <div class="input-row">
+        <input
+          id="passphrase"
+          type="password"
+          placeholder="Enter passphrase to unseal..."
+          required
+        />
+        <button id="toggle-vis" type="button" aria-label="Toggle passphrase visibility">
+          Show
+        </button>
+      </div>
+      <button id="unlock-btn" type="submit" class="primary-btn">Unseal Letter</button>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </form>
+
+    <article id="letter-output" class="letter-card hidden">
+      <div class="letter-meta">
+        <span>UNSEALED</span>
+        <button id="lock-btn" type="button" class="ghost-btn">Lock Again</button>
+      </div>
+      <div id="letter-body" class="letter-body"></div>
+    </article>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
