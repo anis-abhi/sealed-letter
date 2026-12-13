@@ -24,9 +24,11 @@ const photoFrame = document.getElementById("photo-frame");
 const letterCanvas = document.getElementById("letter-canvas");
 
 const MAX_LETTERS_TO_SCAN = 30;
+const SEAL_ITERATIONS = 250000;
+const SALT_LENGTH = 16;
+const IV_LENGTH = 12;
 const CACHE_KEY = "sealed_letters_cache_v1";
 
-// Cache of letterId -> { fileName, arrayBuffer }
 const bundleCache = new Map();
 let availableLetterFiles = new Map([["01", "01.enc"]]);
 
@@ -148,7 +150,6 @@ async function fastScanLetters() {
 
   const currentSelection = letterSelect.value || "01";
 
-  // Show cached list instantly if available
   try {
     const cachedRaw = sessionStorage.getItem(CACHE_KEY);
     if (cachedRaw) {
@@ -193,7 +194,7 @@ function base64ToBytes(b64) {
   return bytes;
 }
 
-async function deriveAesKey(passphrase, saltBytes, iterations) {
+async function deriveAesKey(passphrase, saltBytes, iterations = SEAL_ITERATIONS) {
   const enc = new TextEncoder();
   const keyMaterial = await crypto.subtle.importKey(
     "raw",
@@ -229,7 +230,7 @@ async function decryptJsonBundle(bundleJson, passphrase) {
   const salt = base64ToBytes(saltB64);
   const iv = base64ToBytes(ivB64);
   const cipherBytes = base64ToBytes(dataB64);
-  const iterations = Number(bundleJson.iterations || bundleJson.iter) || 100000;
+  const iterations = Number(bundleJson.iterations || bundleJson.iter) || SEAL_ITERATIONS;
 
   const key = await deriveAesKey(passphrase, salt, iterations);
   const plainBuffer = await crypto.subtle.decrypt(
@@ -243,15 +244,15 @@ async function decryptJsonBundle(bundleJson, passphrase) {
 
 async function decryptBinaryBundle(arrayBuffer, passphrase) {
   const bytes = new Uint8Array(arrayBuffer);
-  if (bytes.length < 16 + 12 + 16) {
+  if (bytes.length < SALT_LENGTH + IV_LENGTH + 16) {
     throw new Error("Bundle too short");
   }
 
-  const salt = bytes.slice(0, 16);
-  const iv = bytes.slice(16, 28);
-  const cipherBytes = bytes.slice(28);
+  const salt = bytes.slice(0, SALT_LENGTH);
+  const iv = bytes.slice(SALT_LENGTH, SALT_LENGTH + IV_LENGTH);
+  const cipherBytes = bytes.slice(SALT_LENGTH + IV_LENGTH);
 
-  const key = await deriveAesKey(passphrase, salt, 100000);
+  const key = await deriveAesKey(passphrase, salt, SEAL_ITERATIONS);
   const plainBuffer = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv },
     key,
@@ -297,7 +298,6 @@ function setupAudioPlayer(audioSrc) {
   letterAudio.src = audioSrc;
   letterAudio.load();
 
-  // .amr ফাইল ব্রাউজারে না চললে স্পষ্ট বার্তা দেখানো
   if (audioSrc.startsWith("data:audio/amr") || audioSrc.includes(".amr")) {
     audioHint.textContent = "AMR ফরম্যাট এই ব্রাউজারে সাপোর্ট নাও করতে পারে; M4A বা MP3 ফাইল ব্যবহার করলে সবচেয়ে ভালো চলবে।";
     audioHint.classList.remove("hidden");
@@ -322,7 +322,10 @@ function openInsideEnvelope(payload) {
   const photoSrc = payload.photoDataUrl || payload.photo || payload.image || "";
 
   if (letterTitleEl) letterTitleEl.textContent = title;
-  if (letterBodyEl) letterBodyEl.textContent = bodyText;
+  if (letterBodyEl) {
+    letterBodyEl.textContent = bodyText;
+    letterBodyEl.classList.toggle("hidden", !bodyText);
+  }
 
   if (audioSrc) {
     setupAudioPlayer(audioSrc);
