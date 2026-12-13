@@ -6,12 +6,13 @@ const IV_LENGTH = 12;
 const letterListEl = document.getElementById("letter-list");
 const qrBadgeEl = document.getElementById("qr-badge");
 const selectedNameEl = document.getElementById("selected-letter-name");
+const envelopeEl = document.getElementById("envelope");
+const letterSheetEl = document.getElementById("letter-sheet");
 const form = document.getElementById("unlock-form");
 const passphraseInput = document.getElementById("passphrase");
 const toggleVisBtn = document.getElementById("toggle-vis");
 const unlockBtn = document.getElementById("unlock-btn");
 const statusEl = document.getElementById("status");
-const letterCard = document.getElementById("letter-output");
 const decryptedTitleEl = document.getElementById("decrypted-title");
 const audioWrapEl = document.getElementById("audio-wrap");
 const voicePlayerEl = document.getElementById("voice-player");
@@ -31,15 +32,22 @@ function clearDecryptedMedia() {
   letterPhotoEl.removeAttribute("src");
   photoWrapEl.classList.add("hidden");
 
-  decryptedTitleEl.textContent = "UNSEALED";
-  letterCard.classList.add("hidden");
+  letterSheetEl.classList.add("hidden");
+  envelopeEl.classList.remove("is-open");
+  form.classList.remove("hidden");
 }
 
-function lockVault(message = "Locked.") {
+function sealEnvelope(message = "Envelope sealed.") {
   clearDecryptedMedia();
   passphraseInput.value = "";
   statusEl.className = "status";
   statusEl.textContent = message;
+}
+
+function triggerEnvelopeShake() {
+  envelopeEl.classList.remove("shake");
+  void envelopeEl.offsetWidth;
+  envelopeEl.classList.add("shake");
 }
 
 function selectLetter(letterObj, fromQr = false) {
@@ -50,14 +58,14 @@ function selectLetter(letterObj, fromQr = false) {
   statusEl.textContent = "";
 
   if (!letterObj) {
-    selectedNameEl.textContent = "none available";
+    selectedNameEl.textContent = "no letter available";
     return;
   }
 
   selectedNameEl.textContent = `${letterObj.label} (${letterObj.id})`;
 
   if (fromQr) {
-    qrBadgeEl.textContent = `QR: ${letterObj.id}`;
+    qrBadgeEl.textContent = `QR Link: ${letterObj.label}`;
     qrBadgeEl.classList.remove("hidden");
   } else {
     qrBadgeEl.classList.add("hidden");
@@ -99,11 +107,13 @@ async function loadIndex() {
     if (!res.ok) throw new Error("Failed to load letters.json");
     const data = await res.json();
     letters = Array.isArray(data)
-      ? data.map((item) => ({
-          id: String(item.id || "").trim(),
-          label: String(item.label || item.id || "").trim(),
-          file: String(item.file || `./${String(item.id || "").trim()}.enc`).trim()
-        })).filter((item) => item.id)
+      ? data
+          .map((item) => ({
+            id: String(item.id || "").trim(),
+            label: String(item.label || item.id || "").trim(),
+            file: String(item.file || `./${String(item.id || "").trim()}.enc`).trim()
+          }))
+          .filter((item) => item.id)
       : [];
 
     renderLetterList(requestedId);
@@ -169,7 +179,7 @@ toggleVisBtn.addEventListener("click", () => {
   toggleVisBtn.textContent = isPassword ? "Hide" : "Show";
 });
 
-lockBtn.addEventListener("click", () => lockVault("Locked."));
+lockBtn.addEventListener("click", () => sealEnvelope("Envelope sealed again."));
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -180,7 +190,7 @@ form.addEventListener("submit", async (event) => {
 
   unlockBtn.disabled = true;
   statusEl.className = "status";
-  statusEl.textContent = `Fetching ${activeLetter.file} and deriving key...`;
+  statusEl.textContent = "Checking passphrase and breaking seal...";
 
   try {
     const response = await fetch(activeLetter.file, { cache: "no-store" });
@@ -191,36 +201,45 @@ form.addEventListener("submit", async (event) => {
     const encryptedBuffer = await response.arrayBuffer();
     const bundle = await decryptBundle(encryptedBuffer, passphrase);
 
-    clearDecryptedMedia();
+    if (!bundle.audioDataUrl && !bundle.photoDataUrl) {
+      throw new Error("EMPTY_BUNDLE");
+    }
+
     decryptedTitleEl.textContent = bundle.title || activeLetter.label || activeLetter.id;
 
     if (bundle.audioDataUrl) {
       voicePlayerEl.src = bundle.audioDataUrl;
       audioWrapEl.classList.remove("hidden");
+    } else {
+      audioWrapEl.classList.add("hidden");
     }
 
     if (bundle.photoDataUrl) {
       letterPhotoEl.src = bundle.photoDataUrl;
       photoWrapEl.classList.remove("hidden");
+    } else {
+      photoWrapEl.classList.add("hidden");
     }
 
-    if (!bundle.audioDataUrl && !bundle.photoDataUrl) {
-      throw new Error("EMPTY_BUNDLE");
-    }
+    envelopeEl.classList.add("is-open");
+    form.classList.add("hidden");
+    statusEl.textContent = "";
 
-    letterCard.classList.remove("hidden");
-    statusEl.className = "status";
-    statusEl.textContent = "Decrypted locally in your browser.";
+    setTimeout(() => {
+      letterSheetEl.classList.remove("hidden");
+    }, 260);
+
     passphraseInput.value = "";
   } catch (err) {
     clearDecryptedMedia();
+    triggerEnvelopeShake();
     statusEl.className = "status error";
     if (err && err.message === "NOT_FOUND") {
       statusEl.textContent = `Encrypted file (${activeLetter.file}) not found in repository.`;
     } else if (err && err.message === "EMPTY_BUNDLE") {
       statusEl.textContent = "Decrypted bundle contained no photo or audio.";
     } else {
-      statusEl.textContent = "Wrong passphrase or corrupted encrypted file.";
+      statusEl.textContent = "That passphrase didn't unseal this envelope.";
     }
   } finally {
     unlockBtn.disabled = false;
