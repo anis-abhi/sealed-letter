@@ -1,85 +1,103 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>For You — Sealed Letters</title>
+  <title>সিল করা চিঠি — Postal Vault</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="ambient-glow" aria-hidden="true"></div>
+  <div class="ambient-backdrop" aria-hidden="true"></div>
 
-  <main class="keepsake-shell">
-    <header class="hero">
-      <p class="eyebrow">PRIVATE KEEPSAKE VAULT</p>
-      <h1>Letters &amp; Voice Notes</h1>
+  <main class="postal-shell">
+    <header class="masthead">
+      <p class="eyebrow">ENCRYPTED POSTAL ARCHIVE</p>
+      <h1>সিল করা চিঠি</h1>
       <p class="subtitle">
-        Every sealed envelope holds both a handwritten letter and my voice. Enter its secret passphrase to break the seal.
+        প্রতিটি খামে সংরক্ষিত আছে চিঠির আলোকচিত্র ও অডিও পাঠ। নির্দিষ্ট পাসওয়ার্ড দিয়ে সিল খুলে পড়ুন ও শুনুন।
       </p>
     </header>
 
-    <section class="shelf-card" aria-label="Available letters">
-      <div class="shelf-top">
-        <span class="shelf-label">Your Letters</span>
+    <section class="dispatch-card" aria-label="আপনার চিঠি">
+      <div class="dispatch-top">
+        <span class="dispatch-label">আপনার চিঠি</span>
         <span id="qr-badge" class="qr-badge hidden"></span>
       </div>
       <div id="letter-list" class="letter-list"></div>
     </section>
 
-    <!-- 2D Envelope Stage -->
-    <section id="envelope-stage" class="envelope-stage" aria-label="Sealed letter envelope">
-      <div id="envelope" class="envelope">
-        <div class="envelope-back"></div>
+    <!-- 2D Postage Box & Envelope Stage -->
+    <section id="envelope-stage" class="postage-stage" aria-label="ডাক খাম">
+      <div id="envelope" class="postage-box">
+        <div class="box-back"></div>
 
-        <!-- Letter paper that slides out on unlock -->
+        <!-- Letter sheet that slides out once unsealed -->
         <article id="letter-sheet" class="letter-sheet hidden">
           <div class="sheet-header">
             <div>
-              <p class="sheet-tag">UNSEALED LETTER</p>
-              <h2 id="decrypted-title" class="sheet-title">Letter</h2>
+              <p class="sheet-tag">VERIFIED DISPATCH · UNSEALED</p>
+              <h2 id="decrypted-title" class="sheet-title">চিঠি</h2>
             </div>
-            <button id="lock-btn" type="button" class="seal-again-btn">Seal Again</button>
+            <button id="lock-btn" type="button" class="reseal-btn">আবার সিল করুন</button>
           </div>
 
           <div id="audio-wrap" class="media-block hidden">
-            <p class="media-label">Listen to Voiceover</p>
+            <p class="media-label">ভয়েসওভার / অডিও</p>
             <audio id="voice-player" controls preload="metadata"></audio>
           </div>
 
           <div id="photo-wrap" class="media-block hidden">
-            <p class="media-label">Handwritten Letter</p>
+            <p class="media-label">চিঠির আলোকচিত্র</p>
             <div class="photo-frame">
-              <img id="letter-photo" alt="Decrypted handwritten letter" />
+              <img id="letter-photo" alt="Decrypted letter image" />
             </div>
           </div>
         </article>
 
-        <div class="envelope-front"></div>
-        <div class="envelope-flap"></div>
-        <div id="wax-seal" class="wax-seal" aria-hidden="true">
-          <span>♥</span>
+        <!-- Front postage pocket with stamp & postmark -->
+        <div class="box-front">
+          <div class="postage-stamp" aria-hidden="true">
+            <span class="stamp-code">POST</span>
+            <span class="stamp-val">01</span>
+          </div>
+          <div class="postmark-ring" aria-hidden="true">
+            <span>SEALED</span>
+          </div>
+          <div class="address-lines" aria-hidden="true">
+            <span></span>
+            <span></span>
+          </div>
+        </div>
+
+        <!-- Top folding flap -->
+        <div class="box-flap"></div>
+
+        <!-- Professional emblem seal (no heart/love icon) -->
+        <div id="wax-seal" class="emblem-seal" aria-hidden="true">
+          <span>✦</span>
         </div>
       </div>
     </section>
 
-    <!-- Passphrase Form -->
+    <!-- Passphrase Entry Form -->
     <form id="unlock-form" class="key-card" autocomplete="off">
       <label for="passphrase">
-        Passphrase for <strong id="selected-letter-name">this letter</strong>
+        <span class="bn-label">চিঠির পাসওয়ার্ড</span>
+        <span class="selected-meta" id="selected-letter-name">চিঠি নির্বাচন করুন</span>
       </label>
       <div class="input-row">
         <input
           id="passphrase"
           type="password"
-          placeholder="Enter passphrase to break the seal..."
+          placeholder="চিঠির পাসওয়ার্ড লিখুন..."
           required
         />
-        <button id="toggle-vis" type="button" class="ghost-btn">Show</button>
+        <button id="toggle-vis" type="button" class="ghost-btn">দেখান</button>
       </div>
-      <button id="unlock-btn" type="submit" class="primary-btn">Break Seal &amp; Open</button>
+      <button id="unlock-btn" type="submit" class="primary-btn">চিঠি পড়ুন</button>
       <p id="status" class="status" role="status" aria-live="polite"></p>
     </form>
   </main>
