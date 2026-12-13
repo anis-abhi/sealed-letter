@@ -1,3 +1,15 @@
+@font-face {
+  font-family: "SaeedHastolipi";
+  src:
+    local("Saeed Hastolipi"),
+    local("SaeedHastolipi"),
+    url("./fonts/SaeedHastolipi.ttf") format("truetype"),
+    url("./SaeedHastolipi.ttf") format("truetype");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --bg-dark: #12060b;
   --bg-card: #1d0b12;
@@ -133,14 +145,14 @@ body {
 
 .envelope-visual {
   position: relative;
-  min-height: 255px;
+  min-height: 252px;
   border-radius: 16px;
   background: linear-gradient(155deg, #9e113f 0%, #580721 100%);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding: 16px 18px;
+  padding: 14px 16px;
 }
 
 .envelope-flap {
@@ -148,7 +160,7 @@ body {
   top: 0;
   left: 0;
   right: 0;
-  height: 110px;
+  height: 108px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.18));
   clip-path: polygon(0 0, 100% 0, 50% 100%);
   pointer-events: none;
@@ -179,18 +191,18 @@ body {
 
 .wax-seal {
   position: absolute;
-  top: 84px;
+  top: 82px;
   left: 50%;
   transform: translateX(-50%);
-  width: 50px;
-  height: 50px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   background: radial-gradient(circle at 30% 30%, #fb7185, #881337);
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
   display: grid;
   place-items: center;
   color: #fff1f2;
-  font-size: 1.15rem;
+  font-size: 1.1rem;
   pointer-events: none;
 }
 
@@ -201,32 +213,33 @@ body {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: 96px;
+  gap: 14px;
+  margin-top: 104px;
 }
 
 .sender-box {
   flex: 0 0 auto;
-  max-width: 34%;
-  padding-top: 8px;
+  max-width: 28%;
+  padding-top: 6px;
   border-top: 1px solid rgba(255, 255, 255, 0.28);
   color: rgba(255, 241, 246, 0.88);
 }
 
 .recipient-box {
-  flex: 1 1 auto;
-  max-width: 63%;
+  flex: 0 1 auto;
+  max-width: 58%;
+  margin-left: auto;
   text-align: left;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: rgba(0, 0, 0, 0.18);
-  border: 1px dashed rgba(255, 255, 255, 0.22);
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.14);
+  border: 1px dashed rgba(255, 255, 255, 0.2);
   color: #fff5f8;
 }
 
 .address-heading {
   font-family: "Hind Siliguri", sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.64rem;
   font-weight: 700;
   line-height: 1.25;
   color: #fbcfe8;
@@ -235,16 +248,15 @@ body {
 
 .sender-lines {
   font-family: "Plus Jakarta Sans", "Hind Siliguri", sans-serif;
-  font-size: 0.72rem;
-  line-height: 1.35;
+  font-size: 0.64rem;
+  line-height: 1.32;
   color: rgba(255, 241, 246, 0.9);
 }
 
 .recipient-script {
-  font-family: "Galada", "Hind Siliguri", cursive;
-  font-size: 0.78rem;
-  line-height: 1.42;
-  letter-spacing: 0.01em;
+  font-family: "SaeedHastolipi", "SolaimanLipi", "Hind Siliguri", sans-serif;
+  font-size: 0.64rem;
+  line-height: 1.36;
   color: #fff7fa;
 }
 
