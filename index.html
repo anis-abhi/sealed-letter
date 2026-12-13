@@ -24,13 +24,13 @@
         <label for="letter-select" class="selector-label">আপনার চিঠি</label>
         <div class="select-wrap">
           <select id="letter-select" class="letter-dropdown" aria-label="চিঠি নির্বাচন করুন">
-            <option value="">চিঠি খোঁজা হচ্ছে...</option>
+            <option value="01">Letter 01</option>
           </select>
         </div>
       </div>
     </section>
 
-    <section class="card envelope-card" aria-label="সিল করা খাম">
+    <section class="card envelope-card" aria-label="খাম ও চিঠির পাতা">
       <div class="envelope-visual" id="envelope-visual">
         <div class="envelope-airmail-strip" aria-hidden="true"></div>
         <div class="envelope-flap" aria-hidden="true"></div>
@@ -42,11 +42,12 @@
           <strong>01</strong>
         </div>
 
-        <div class="wax-seal" aria-hidden="true">
+        <div class="wax-seal" id="wax-seal" aria-hidden="true">
           <span class="wax-seal-inner">✦</span>
         </div>
 
-        <div class="envelope-addresses">
+        <!-- সিল অবস্থায় প্রেরক ও প্রাপক -->
+        <div class="envelope-addresses" id="envelope-addresses">
           <div class="sender-box" aria-label="প্রেরকের ঠিকানা">
             <p class="address-heading">প্রেরক,</p>
             <p class="sender-lines">Stranger,<br />Rangpur</p>
@@ -63,13 +64,46 @@
             </p>
           </div>
         </div>
+
+        <!-- পাসওয়ার্ড দিলে খামের ভেতর খুলে যাওয়া চিঠি -->
+        <div class="inside-letter hidden" id="inside-letter" aria-label="খামের ভেতরের চিঠি">
+          <div class="inside-top">
+            <div>
+              <p class="dispatch-meta">UNSEALED INSIDE ENVELOPE</p>
+              <h2 id="letter-title" class="letter-title">চিঠি</h2>
+            </div>
+            <button type="button" id="reseal-btn" class="reseal-btn">আবার সিল করুন</button>
+          </div>
+
+          <div id="letter-body" class="letter-body"></div>
+
+          <div id="audio-block" class="media-block hidden">
+            <h3 class="media-heading">ভয়েসওভার / অডিও</h3>
+            <audio
+              id="letter-audio"
+              class="letter-audio"
+              controls
+              preload="metadata"
+              controlsList="nodownload noplaybackrate"
+              disablePictureInPicture
+            ></audio>
+            <p id="audio-hint" class="audio-hint hidden"></p>
+          </div>
+
+          <div id="photo-block" class="media-block hidden">
+            <h3 class="media-heading">চিঠির আলোকচিত্র</h3>
+            <div id="photo-frame" class="protected-media">
+              <canvas id="letter-canvas" aria-label="চিঠির আলোকচিত্র"></canvas>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
     <section class="card auth-card" id="auth-section" aria-label="পাসওয়ার্ড যাচাই">
       <div class="auth-header">
         <label for="passphrase-input" class="auth-title">চিঠির পাসওয়ার্ড</label>
-        <span id="active-letter-label" class="letter-badge">(--)</span>
+        <span id="active-letter-label" class="letter-badge">(Letter 01)</span>
       </div>
 
       <div class="input-row">
@@ -88,36 +122,6 @@
 
       <button type="button" id="unlock-btn" class="primary-btn">চিঠি পড়ুন</button>
       <p id="status-msg" class="status-msg" role="status" aria-live="polite"></p>
-    </section>
-
-    <section class="unsealed-card hidden" id="unsealed-section" aria-label="খোলা চিঠি">
-      <div class="unsealed-top">
-        <div>
-          <p class="dispatch-meta">VERIFIED DISPATCH · UNSEALED</p>
-          <h2 id="letter-title" class="letter-title">চিঠি</h2>
-        </div>
-        <button type="button" id="reseal-btn" class="reseal-btn">আবার সিল করুন</button>
-      </div>
-
-      <div id="letter-body" class="letter-body"></div>
-
-      <div id="audio-block" class="media-block hidden">
-        <h3 class="media-heading">ভয়েসওভার / অডিও</h3>
-        <audio
-          id="letter-audio"
-          class="letter-audio"
-          controls
-          controlsList="nodownload noplaybackrate"
-          disablePictureInPicture
-        ></audio>
-      </div>
-
-      <div id="photo-block" class="media-block hidden">
-        <h3 class="media-heading">চিঠির আলোকচিত্র</h3>
-        <div id="photo-frame" class="protected-media">
-          <canvas id="letter-canvas" aria-label="চিঠির আলোকচিত্র"></canvas>
-        </div>
-      </div>
     </section>
   </main>
 
