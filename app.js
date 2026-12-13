@@ -27,7 +27,7 @@ const MAX_LETTERS_TO_SCAN = 30;
 const SEAL_ITERATIONS = 250000;
 const SALT_LENGTH = 16;
 const IV_LENGTH = 12;
-const CACHE_KEY = "sealed_letters_cache_v1";
+const CACHE_KEY = "sealed_letters_cache_v2";
 
 const bundleCache = new Map();
 let availableLetterFiles = new Map([["01", "01.enc"]]);
@@ -103,13 +103,13 @@ function syncLetterSelectionUI() {
 
 async function probeFile(fileName) {
   try {
-    const res = await fetch(`./${encodeURIComponent(fileName)}`, {
+    const res = await fetch(`./${encodeURIComponent(fileName)}?t=${Date.now()}`, {
       method: "HEAD",
       cache: "no-store"
     });
     if (res.ok) return true;
     if (res.status === 405) {
-      const getRes = await fetch(`./${encodeURIComponent(fileName)}`, {
+      const getRes = await fetch(`./${encodeURIComponent(fileName)}?t=${Date.now()}`, {
         cache: "no-store"
       });
       return getRes.ok;
