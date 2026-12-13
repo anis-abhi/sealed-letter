@@ -1,108 +1,107 @@
-
 <!DOCTYPE html>
 <html lang="bn">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>সিল করা চিঠি — Postal Vault</title>
+  <title>সিল করা চিঠি</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-  <div class="ambient-backdrop" aria-hidden="true"></div>
-
-  <main class="postal-shell">
-    <header class="masthead">
+  <main class="page-shell">
+    <header class="archive-header">
       <p class="eyebrow">ENCRYPTED POSTAL ARCHIVE</p>
-      <h1>সিল করা চিঠি</h1>
+      <h1 class="main-title">সিল করা চিঠি</h1>
       <p class="subtitle">
-        চিঠিগুলো ডিজিটালভাবে ধরে রাখার ছোট্ট প্রয়াস। হাতে পড়ার সময় না থাকলে হেডফোন পড়ে চাইলে শুনেও নিতে পারেন। ইমেইলে দেওয়া পাসওয়ার্ডটি ব্যবহার করলেই চিঠি ও চিঠির মানুষের কন্ঠ শুনতে পারবেন।
+        চিঠিগুলো ডিজিটালভাবে ধরে রাখার ছোট্ট প্রয়াস। হাতে পড়ার সময় না থাকলে হেডফোন পরে চাইলে শুনেও নিতে পারেন। দেওয়া পাসওয়ার্ডটি ব্যবহার করলেই চিঠি ও চিঠির কণ্ঠ শুনতে পারবেন।
       </p>
     </header>
 
-    <section class="dispatch-card" aria-label="আপনার চিঠি">
-      <div class="dispatch-top">
-        <span class="dispatch-label">আপনার চিঠি</span>
-        <span id="qr-badge" class="qr-badge hidden"></span>
-      </div>
-      <div id="letter-list" class="letter-list"></div>
-    </section>
-
-    <!-- 2D Postage Box & Envelope Stage -->
-    <section id="envelope-stage" class="postage-stage" aria-label="ডাক খাম">
-      <div id="envelope" class="postage-box">
-        <div class="box-back"></div>
-
-        <!-- Letter sheet that slides out once unsealed -->
-        <article id="letter-sheet" class="letter-sheet hidden">
-          <div class="sheet-header">
-            <div>
-              <p class="sheet-tag">VERIFIED DISPATCH · UNSEALED</p>
-              <h2 id="decrypted-title" class="sheet-title">চিঠি</h2>
-            </div>
-            <button id="lock-btn" type="button" class="reseal-btn">আবার সিল করুন</button>
-          </div>
-
-          <div id="audio-wrap" class="media-block hidden">
-            <p class="media-label">ভয়েসওভার / অডিও</p>
-            <audio id="voice-player" controls preload="metadata"></audio>
-          </div>
-
-          <div id="photo-wrap" class="media-block hidden">
-            <p class="media-label">চিঠির আলোকচিত্র</p>
-            <div class="photo-frame">
-              <img id="letter-photo" alt="Decrypted letter image" />
-            </div>
-          </div>
-        </article>
-
-        <!-- Front postage pocket with stamp & postmark -->
-        <div class="box-front">
-          <div class="postage-stamp" aria-hidden="true">
-            <span class="stamp-code">POST</span>
-            <span class="stamp-val">01</span>
-          </div>
-          <div class="postmark-ring" aria-hidden="true">
-            <span>SEALED</span>
-          </div>
-          <div class="address-lines" aria-hidden="true">
-            <span></span>
-            <span></span>
-          </div>
-        </div>
-
-        <!-- Top folding flap -->
-        <div class="box-flap"></div>
-
-        <!-- Formal emblem seal -->
-        <div id="wax-seal" class="emblem-seal" aria-hidden="true">
-          <span>✦</span>
+    <section class="card selector-card" aria-label="চিঠি নির্বাচন">
+      <div class="letter-selector">
+        <label for="letter-select" class="selector-label">আপনার চিঠি</label>
+        <div class="select-wrap">
+          <select id="letter-select" class="letter-dropdown" aria-label="চিঠি নির্বাচন করুন">
+            <option value="01">Letter 01</option>
+            <option value="02">Letter 02</option>
+            <option value="03">Letter 03</option>
+          </select>
         </div>
       </div>
     </section>
 
-    <!-- Passphrase Entry Form -->
-    <form id="unlock-form" class="key-card" autocomplete="off">
-      <label for="passphrase">
-        <span class="bn-label">চিঠির পাসওয়ার্ড</span>
-        <span class="selected-meta" id="selected-letter-name">চিঠি নির্বাচন করুন</span>
-      </label>
+    <section class="card envelope-card" aria-label="সিল করা খাম">
+      <div class="envelope-visual" id="envelope-visual">
+        <div class="envelope-flap"></div>
+        <div class="envelope-stamp">
+          <span>POST</span>
+          <strong>01</strong>
+        </div>
+        <div class="wax-seal" aria-hidden="true">✦</div>
+        <div class="envelope-lines" aria-hidden="true">
+          <span></span>
+          <span></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card auth-card" id="auth-section" aria-label="পাসওয়ার্ড যাচাই">
+      <div class="auth-header">
+        <label for="passphrase-input" class="auth-title">চিঠির পাসওয়ার্ড</label>
+        <span id="active-letter-label" class="letter-badge">(Letter 01)</span>
+      </div>
+
       <div class="input-row">
         <input
-          id="passphrase"
           type="password"
+          id="passphrase-input"
+          class="passphrase-input"
           placeholder="চিঠির পাসওয়ার্ড লিখুন..."
-          required
+          autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
         />
-        <button id="toggle-vis" type="button" class="ghost-btn">দেখান</button>
+        <button type="button" id="toggle-password-btn" class="secondary-btn">দেখান</button>
       </div>
-      <button id="unlock-btn" type="submit" class="primary-btn">চিঠি পড়ুন</button>
-      <p id="status" class="status" role="status" aria-live="polite"></p>
-    </form>
+
+      <button type="button" id="unlock-btn" class="primary-btn">চিঠি পড়ুন</button>
+      <p id="status-msg" class="status-msg" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="unsealed-card hidden" id="unsealed-section" aria-label="খোলা চিঠি">
+      <div class="unsealed-top">
+        <div>
+          <p class="dispatch-meta">VERIFIED DISPATCH · UNSEALED</p>
+          <h2 id="letter-title" class="letter-title">চিঠি</h2>
+        </div>
+        <button type="button" id="reseal-btn" class="reseal-btn">আবার সিল করুন</button>
+      </div>
+
+      <div id="letter-body" class="letter-body"></div>
+
+      <div id="audio-block" class="media-block hidden">
+        <h3 class="media-heading">ভয়েসওভার / অডিও</h3>
+        <audio
+          id="letter-audio"
+          class="letter-audio"
+          controls
+          controlsList="nodownload noplaybackrate"
+          disablePictureInPicture
+        ></audio>
+      </div>
+
+      <div id="photo-block" class="media-block hidden">
+        <h3 class="media-heading">চিঠির আলোকচিত্র</h3>
+        <div id="photo-frame" class="protected-media">
+          <canvas id="letter-canvas" aria-label="চিঠির আলোকচিত্র"></canvas>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <script src="app.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>
