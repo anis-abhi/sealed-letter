@@ -1,4 +1,4 @@
-const INDEX_URL = "./letters.json";
+const MAX_PROBE_LETTERS = 50;
 const PBKDF2_ITERATIONS = 250000;
 const SALT_LENGTH = 16;
 const IV_LENGTH = 12;
@@ -7,6 +7,7 @@ const letterListEl = document.getElementById("letter-list");
 const qrBadgeEl = document.getElementById("qr-badge");
 const selectedNameEl = document.getElementById("selected-letter-name");
 const envelopeEl = document.getElementById("envelope");
+const stampValEl = document.querySelector(".stamp-val");
 const letterSheetEl = document.getElementById("letter-sheet");
 const form = document.getElementById("unlock-form");
 const passphraseInput = document.getElementById("passphrase");
@@ -23,6 +24,19 @@ const lockBtn = document.getElementById("lock-btn");
 let letters = [];
 let activeLetter = null;
 
+function formatId(num) {
+  return String(num).padStart(2, "0");
+}
+
+function makeLetterEntry(id) {
+  const cleanId = String(id).trim();
+  return {
+    id: cleanId,
+    label: `Letter ${cleanId}`,
+    file: `./${cleanId}.enc`
+  };
+}
+
 function clearDecryptedMedia() {
   voicePlayerEl.pause();
   voicePlayerEl.removeAttribute("src");
@@ -37,7 +51,7 @@ function clearDecryptedMedia() {
   form.classList.remove("hidden");
 }
 
-function sealEnvelope(message = "Envelope sealed.") {
+function sealEnvelope(message = "খাম আবার সিল করা হয়েছে।") {
   clearDecryptedMedia();
   passphraseInput.value = "";
   statusEl.className = "status";
@@ -58,14 +72,18 @@ function selectLetter(letterObj, fromQr = false) {
   statusEl.textContent = "";
 
   if (!letterObj) {
-    selectedNameEl.textContent = "no letter available";
+    selectedNameEl.textContent = "কোনো চিঠি পাওয়া যায়নি";
+    if (stampValEl) stampValEl.textContent = "--";
     return;
   }
 
-  selectedNameEl.textContent = `${letterObj.label} (${letterObj.id})`;
+  selectedNameEl.textContent = `(${letterObj.label})`;
+  if (stampValEl) {
+    stampValEl.textContent = letterObj.id.slice(-2).toUpperCase();
+  }
 
   if (fromQr) {
-    qrBadgeEl.textContent = `QR Link: ${letterObj.label}`;
+    qrBadgeEl.textContent = `QR: ${letterObj.label}`;
     qrBadgeEl.classList.remove("hidden");
   } else {
     qrBadgeEl.classList.add("hidden");
@@ -79,7 +97,7 @@ function selectLetter(letterObj, fromQr = false) {
 function renderLetterList(preselectId) {
   letterListEl.innerHTML = "";
   if (!letters.length) {
-    letterListEl.innerHTML = `<span class="status">No letters listed in letters.json yet.</span>`;
+    letterListEl.innerHTML = `<span class="status">এখনও কোনো এনক্রিপ্টেড চিঠি যুক্ত করা হয়নি।</span>`;
     selectLetter(null);
     return;
   }
@@ -89,7 +107,7 @@ function renderLetterList(preselectId) {
     btn.type = "button";
     btn.className = "letter-chip";
     btn.dataset.id = item.id;
-    btn.textContent = item.label || item.id;
+    btn.textContent = item.label;
     btn.addEventListener("click", () => selectLetter(item, false));
     letterListEl.appendChild(btn);
   });
@@ -98,33 +116,54 @@ function renderLetterList(preselectId) {
   selectLetter(matched || letters[0], Boolean(matched));
 }
 
-async function loadIndex() {
-  const params = new URLSearchParams(window.location.search);
-  const requestedId = (params.get("letter") || "").trim().toLowerCase();
-
+async function fileExists(url) {
   try {
-    const res = await fetch(`${INDEX_URL}?v=${Date.now()}`, { cache: "no-store" });
-    if (!res.ok) throw new Error("Failed to load letters.json");
-    const data = await res.json();
-    letters = Array.isArray(data)
-      ? data
-          .map((item) => ({
-            id: String(item.id || "").trim(),
-            label: String(item.label || item.id || "").trim(),
-            file: String(item.file || `./${String(item.id || "").trim()}.enc`).trim()
-          }))
-          .filter((item) => item.id)
-      : [];
-
-    renderLetterList(requestedId);
-    if (requestedId && !letters.some((l) => l.id === requestedId)) {
-      statusEl.className = "status error";
-      statusEl.textContent = `QR target "${requestedId}" was not found in letters.json.`;
+    const headRes = await fetch(`${url}?v=${Date.now()}`, {
+      method: "HEAD",
+      cache: "no-store"
+    });
+    if (headRes.ok) return true;
+    if (headRes.status === 405) {
+      const getRes = await fetch(`${url}?v=${Date.now()}`, { cache: "no-store" });
+      return getRes.ok;
     }
+    return false;
   } catch {
-    statusEl.className = "status error";
-    statusEl.textContent = "Could not load letters.json.";
+    return false;
   }
+}
+
+async function discoverLetters() {
+  const params = new URLSearchParams(window.location.search);
+  const requestedId = (params.get("letter") || "").trim();
+
+  letterListEl.innerHTML = `<span class="status">চিঠি খোঁজা হচ্ছে...</span>`;
+
+  const found = [];
+  for (let i = 1; i <= MAX_PROBE_LETTERS; i++) {
+    const id = formatId(i);
+    const candidate = makeLetterEntry(id);
+    const exists = await fileExists(candidate.file);
+    if (!exists) break;
+    found.push(candidate);
+  }
+
+  if (requestedId && !found.some((item) => item.id === requestedId)) {
+    const qrCandidate = makeLetterEntry(requestedId);
+    const qrExists = await fileExists(qrCandidate.file);
+    if (qrExists) {
+      found.push(qrCandidate);
+    } else {
+      letters = found;
+      renderLetterList(null);
+      statusEl.className = "status error";
+      statusEl.textContent = `"${requestedId}" (${qrCandidate.file}) ফাইলটি পাওয়া যায়নি।`;
+      return;
+    }
+  }
+
+  letters = found;
+  renderLetterList(requestedId);
 }
 
 async function deriveAesKey(passphrase, salt, iterations) {
@@ -176,10 +215,10 @@ async function decryptBundle(buffer, passphrase) {
 toggleVisBtn.addEventListener("click", () => {
   const isPassword = passphraseInput.type === "password";
   passphraseInput.type = isPassword ? "text" : "password";
-  toggleVisBtn.textContent = isPassword ? "Hide" : "Show";
+  toggleVisBtn.textContent = isPassword ? "লুকান" : "দেখান";
 });
 
-lockBtn.addEventListener("click", () => sealEnvelope("Envelope sealed again."));
+lockBtn.addEventListener("click", () => sealEnvelope("খাম আবার সিল করা হয়েছে।"));
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -190,10 +229,10 @@ form.addEventListener("submit", async (event) => {
 
   unlockBtn.disabled = true;
   statusEl.className = "status";
-  statusEl.textContent = "Checking passphrase and breaking seal...";
+  statusEl.textContent = "পাসওয়ার্ড যাচাই করা হচ্ছে...";
 
   try {
-    const response = await fetch(activeLetter.file, { cache: "no-store" });
+    const response = await fetch(`${activeLetter.file}?v=${Date.now()}`, { cache: "no-store" });
     if (!response.ok) {
       throw new Error("NOT_FOUND");
     }
@@ -205,7 +244,7 @@ form.addEventListener("submit", async (event) => {
       throw new Error("EMPTY_BUNDLE");
     }
 
-    decryptedTitleEl.textContent = bundle.title || activeLetter.label || activeLetter.id;
+    decryptedTitleEl.textContent = bundle.title || activeLetter.label;
 
     if (bundle.audioDataUrl) {
       voicePlayerEl.src = bundle.audioDataUrl;
@@ -235,15 +274,15 @@ form.addEventListener("submit", async (event) => {
     triggerEnvelopeShake();
     statusEl.className = "status error";
     if (err && err.message === "NOT_FOUND") {
-      statusEl.textContent = `Encrypted file (${activeLetter.file}) not found in repository.`;
+      statusEl.textContent = `ফাইল (${activeLetter.file}) রিপোজিটরিতে পাওয়া যায়নি।`;
     } else if (err && err.message === "EMPTY_BUNDLE") {
-      statusEl.textContent = "Decrypted bundle contained no photo or audio.";
+      statusEl.textContent = "ডিক্রিপ্ট করা ফাইলে কোনো ছবি বা অডিও নেই।";
     } else {
-      statusEl.textContent = "That passphrase didn't unseal this envelope.";
+      statusEl.textContent = "সঠিক পাসওয়ার্ড নয় বা ফাইলটি ক্ষতিগ্রস্ত।";
     }
   } finally {
     unlockBtn.disabled = false;
   }
 });
 
-loadIndex();
+discoverLetters();
