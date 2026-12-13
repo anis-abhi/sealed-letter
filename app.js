@@ -2,30 +2,41 @@ const letterSelect = document.getElementById("letter-select");
 const activeLetterLabel = document.getElementById("active-letter-label");
 const stampNumberEl = document.querySelector(".envelope-stamp strong");
 
+const envelopeVisual = document.getElementById("envelope-visual");
+const insideLetter = document.getElementById("inside-letter");
+const authSection = document.getElementById("auth-section");
+
 const passphraseInput = document.getElementById("passphrase-input");
 const togglePasswordBtn = document.getElementById("toggle-password-btn");
 const unlockBtn = document.getElementById("unlock-btn");
 const resealBtn = document.getElementById("reseal-btn");
 const statusMsg = document.getElementById("status-msg");
 
-const unsealedSection = document.getElementById("unsealed-section");
 const letterTitleEl = document.getElementById("letter-title");
 const letterBodyEl = document.getElementById("letter-body");
 
 const audioBlock = document.getElementById("audio-block");
 const letterAudio = document.getElementById("letter-audio");
+const audioHint = document.getElementById("audio-hint");
 
 const photoBlock = document.getElementById("photo-block");
 const photoFrame = document.getElementById("photo-frame");
 const letterCanvas = document.getElementById("letter-canvas");
 
-const MAX_LETTERS_TO_SCAN = 50;
-const DEFAULT_ITERATIONS = 250000;
+const MAX_LETTERS_TO_SCAN = 30;
+const CACHE_KEY = "sealed_letters_cache_v1";
 
-let availableLetters = [];
+// Cache of letterId -> { fileName, arrayBuffer }
+const bundleCache = new Map();
+let availableLetterFiles = new Map([["01", "01.enc"]]);
 
 function getSelectedLetterId() {
-  return letterSelect && letterSelect.value ? letterSelect.value : "";
+  return letterSelect && letterSelect.value ? letterSelect.value : "01";
+}
+
+function getSelectedFileName() {
+  const id = getSelectedLetterId();
+  return availableLetterFiles.get(id) || `${id}.enc`;
 }
 
 function clearDecryptedMedia() {
@@ -33,6 +44,10 @@ function clearDecryptedMedia() {
     letterAudio.pause();
     letterAudio.removeAttribute("src");
     letterAudio.load();
+  }
+  if (audioHint) {
+    audioHint.textContent = "";
+    audioHint.classList.add("hidden");
   }
   if (audioBlock) {
     audioBlock.classList.add("hidden");
@@ -51,11 +66,15 @@ function clearDecryptedMedia() {
   }
 }
 
-function lockLetterView(clearPassphrase = false) {
+function closeEnvelopeView(clearPassphrase = false) {
   clearDecryptedMedia();
   if (letterTitleEl) letterTitleEl.textContent = "চিঠি";
   if (letterBodyEl) letterBodyEl.textContent = "";
-  if (unsealedSection) unsealedSection.classList.add("hidden");
+
+  if (insideLetter) insideLetter.classList.add("hidden");
+  if (envelopeVisual) envelopeVisual.classList.remove("is-open");
+  if (authSection) authSection.classList.remove("hidden");
+
   if (clearPassphrase && passphraseInput) {
     passphraseInput.value = "";
   }
@@ -69,11 +88,9 @@ function syncLetterSelectionUI() {
   if (!id) {
     if (activeLetterLabel) activeLetterLabel.textContent = "(--)";
     if (stampNumberEl) stampNumberEl.textContent = "--";
-    if (unlockBtn) unlockBtn.disabled = true;
     return;
   }
 
-  if (unlockBtn) unlockBtn.disabled = false;
   if (activeLetterLabel) {
     activeLetterLabel.textContent = `(Letter ${id})`;
   }
@@ -82,15 +99,15 @@ function syncLetterSelectionUI() {
   }
 }
 
-async function bundleExists(id) {
+async function probeFile(fileName) {
   try {
-    const res = await fetch(`./${encodeURIComponent(id)}.enc`, {
+    const res = await fetch(`./${encodeURIComponent(fileName)}`, {
       method: "HEAD",
       cache: "no-store"
     });
     if (res.ok) return true;
     if (res.status === 405) {
-      const getRes = await fetch(`./${encodeURIComponent(id)}.enc`, {
+      const getRes = await fetch(`./${encodeURIComponent(fileName)}`, {
         cache: "no-store"
       });
       return getRes.ok;
@@ -101,32 +118,24 @@ async function bundleExists(id) {
   }
 }
 
-function renderDropdownOptions(ids, preferredValue = "") {
-  if (!letterSelect) return;
-
-  availableLetters = ids;
-  letterSelect.innerHTML = "";
+function applyFoundEntries(entries, preferredId = "") {
+  availableLetterFiles = new Map(entries);
+  const ids = entries.map(([id]) => id);
 
   if (!ids.length) {
-    const opt = document.createElement("option");
-    opt.value = "";
-    opt.textContent = "কোনো চিঠি আপলোড করা নেই";
-    letterSelect.appendChild(opt);
+    letterSelect.innerHTML = `<option value="">কোনো চিঠি নেই</option>`;
     letterSelect.disabled = true;
     syncLetterSelectionUI();
     return;
   }
 
   letterSelect.disabled = false;
-  for (const id of ids) {
-    const option = document.createElement("option");
-    option.value = id;
-    option.textContent = `Letter ${id}`;
-    letterSelect.appendChild(option);
-  }
+  letterSelect.innerHTML = ids
+    .map((id) => `<option value="${id}">Letter ${id}</option>`)
+    .join("");
 
-  if (preferredValue && ids.includes(preferredValue)) {
-    letterSelect.value = preferredValue;
+  if (preferredId && ids.includes(preferredId)) {
+    letterSelect.value = preferredId;
   } else {
     letterSelect.value = ids[0];
   }
@@ -134,20 +143,44 @@ function renderDropdownOptions(ids, preferredValue = "") {
   syncLetterSelectionUI();
 }
 
-async function populateAvailableLetters() {
+async function fastScanLetters() {
   if (!letterSelect) return;
 
-  const previousValue = letterSelect.value || "";
-  const foundIds = [];
+  const currentSelection = letterSelect.value || "01";
 
+  // Show cached list instantly if available
+  try {
+    const cachedRaw = sessionStorage.getItem(CACHE_KEY);
+    if (cachedRaw) {
+      const cachedEntries = JSON.parse(cachedRaw);
+      if (Array.isArray(cachedEntries) && cachedEntries.length > 0) {
+        applyFoundEntries(cachedEntries, currentSelection);
+      }
+    }
+  } catch (_) {}
+
+  const tasks = [];
   for (let i = 1; i <= MAX_LETTERS_TO_SCAN; i += 1) {
     const id = String(i).padStart(2, "0");
-    if (await bundleExists(id)) {
-      foundIds.push(id);
-    }
+    tasks.push(
+      (async () => {
+        const numbered = `${id}.enc`;
+        if (await probeFile(numbered)) return [id, numbered];
+        const prefixed = `letter-${id}.enc`;
+        if (await probeFile(prefixed)) return [id, prefixed];
+        return null;
+      })()
+    );
   }
 
-  renderDropdownOptions(foundIds, previousValue);
+  const results = await Promise.all(tasks);
+  const foundEntries = results.filter(Boolean);
+
+  try {
+    sessionStorage.setItem(CACHE_KEY, JSON.stringify(foundEntries));
+  } catch (_) {}
+
+  applyFoundEntries(foundEntries, currentSelection);
 }
 
 function base64ToBytes(b64) {
@@ -160,7 +193,7 @@ function base64ToBytes(b64) {
   return bytes;
 }
 
-async function deriveAesKey(passphrase, saltBytes, iterations = DEFAULT_ITERATIONS) {
+async function deriveAesKey(passphrase, saltBytes, iterations) {
   const enc = new TextEncoder();
   const keyMaterial = await crypto.subtle.importKey(
     "raw",
@@ -196,7 +229,7 @@ async function decryptJsonBundle(bundleJson, passphrase) {
   const salt = base64ToBytes(saltB64);
   const iv = base64ToBytes(ivB64);
   const cipherBytes = base64ToBytes(dataB64);
-  const iterations = Number(bundleJson.iterations || bundleJson.iter) || DEFAULT_ITERATIONS;
+  const iterations = Number(bundleJson.iterations || bundleJson.iter) || 100000;
 
   const key = await deriveAesKey(passphrase, salt, iterations);
   const plainBuffer = await crypto.subtle.decrypt(
@@ -205,8 +238,7 @@ async function decryptJsonBundle(bundleJson, passphrase) {
     cipherBytes
   );
 
-  const decoder = new TextDecoder();
-  return JSON.parse(decoder.decode(plainBuffer));
+  return JSON.parse(new TextDecoder().decode(plainBuffer));
 }
 
 async function decryptBinaryBundle(arrayBuffer, passphrase) {
@@ -219,24 +251,22 @@ async function decryptBinaryBundle(arrayBuffer, passphrase) {
   const iv = bytes.slice(16, 28);
   const cipherBytes = bytes.slice(28);
 
-  const key = await deriveAesKey(passphrase, salt, DEFAULT_ITERATIONS);
+  const key = await deriveAesKey(passphrase, salt, 100000);
   const plainBuffer = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv },
     key,
     cipherBytes
   );
 
-  const decoder = new TextDecoder();
-  return JSON.parse(decoder.decode(plainBuffer));
+  return JSON.parse(new TextDecoder().decode(plainBuffer));
 }
 
-async function decryptBundle(rawTextOrBuffer, passphrase) {
-  const text = new TextDecoder().decode(rawTextOrBuffer).trim();
+async function decryptBundle(rawBuffer, passphrase) {
+  const text = new TextDecoder().decode(rawBuffer).trim();
   if (text.startsWith("{")) {
-    const parsedJson = JSON.parse(text);
-    return decryptJsonBundle(parsedJson, passphrase);
+    return decryptJsonBundle(JSON.parse(text), passphrase);
   }
-  return decryptBinaryBundle(rawTextOrBuffer, passphrase);
+  return decryptBinaryBundle(rawBuffer, passphrase);
 }
 
 function renderPhotoToCanvas(photoSrc) {
@@ -260,39 +290,82 @@ function renderPhotoToCanvas(photoSrc) {
   img.src = photoSrc;
 }
 
-function renderDecryptedLetter(payload) {
+function setupAudioPlayer(audioSrc) {
+  if (!audioSrc || !letterAudio || !audioBlock) return;
+
+  audioBlock.classList.remove("hidden");
+  letterAudio.src = audioSrc;
+  letterAudio.load();
+
+  // .amr ফাইল ব্রাউজারে না চললে স্পষ্ট বার্তা দেখানো
+  if (audioSrc.startsWith("data:audio/amr") || audioSrc.includes(".amr")) {
+    audioHint.textContent = "AMR ফরম্যাট এই ব্রাউজারে সাপোর্ট নাও করতে পারে; M4A বা MP3 ফাইল ব্যবহার করলে সবচেয়ে ভালো চলবে।";
+    audioHint.classList.remove("hidden");
+  }
+
+  letterAudio.addEventListener(
+    "error",
+    () => {
+      audioHint.textContent = "অডিও ফাইলটি এই ডিভাইস/ব্রাউজারে প্লে করা যাচ্ছে না (M4A বা MP3 ব্যবহার করুন)।";
+      audioHint.classList.remove("hidden");
+    },
+    { once: true }
+  );
+}
+
+function openInsideEnvelope(payload) {
   clearDecryptedMedia();
 
   const title = payload.title || `Letter ${getSelectedLetterId()}`;
-  const bodyText = payload.body || payload.text || payload.letter || payload.message || "";
+  const bodyText = payload.body || payload.text || payload.letter || payload.message || payload.note || "";
   const audioSrc = payload.audioDataUrl || payload.audio || payload.voice || "";
   const photoSrc = payload.photoDataUrl || payload.photo || payload.image || "";
 
   if (letterTitleEl) letterTitleEl.textContent = title;
   if (letterBodyEl) letterBodyEl.textContent = bodyText;
 
-  if (audioSrc && letterAudio && audioBlock) {
-    letterAudio.src = audioSrc;
-    letterAudio.load();
-    audioBlock.classList.remove("hidden");
+  if (audioSrc) {
+    setupAudioPlayer(audioSrc);
   }
 
   if (photoSrc) {
     renderPhotoToCanvas(photoSrc);
   }
 
-  if (unsealedSection) {
-    unsealedSection.classList.remove("hidden");
-    unsealedSection.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (envelopeVisual) envelopeVisual.classList.add("is-open");
+  if (insideLetter) insideLetter.classList.remove("hidden");
+  if (authSection) authSection.classList.add("hidden");
+
+  if (envelopeVisual) {
+    envelopeVisual.scrollIntoView({ behavior: "smooth", block: "start" });
   }
+}
+
+async function getBundleBuffer(letterId, fileName) {
+  const cacheKey = `${letterId}:${fileName}`;
+  if (bundleCache.has(cacheKey)) {
+    return bundleCache.get(cacheKey);
+  }
+
+  const response = await fetch(`./${encodeURIComponent(fileName)}`, {
+    cache: "default"
+  });
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status} (${fileName} পাওয়া যায়নি)`);
+  }
+
+  const buf = await response.arrayBuffer();
+  bundleCache.set(cacheKey, buf);
+  return buf;
 }
 
 async function handleUnlock() {
   const letterId = getSelectedLetterId();
+  const fileName = getSelectedFileName();
   const passphrase = passphraseInput ? passphraseInput.value : "";
 
-  if (!letterId || !availableLetters.includes(letterId)) {
-    statusMsg.textContent = "কোনো সক্রিয় চিঠি পাওয়া যায়নি।";
+  if (!letterId) {
+    statusMsg.textContent = "কোনো চিঠি পাওয়া যায়নি।";
     return;
   }
 
@@ -307,25 +380,18 @@ async function handleUnlock() {
   }
 
   unlockBtn.disabled = true;
-  statusMsg.textContent = "চিঠি যাচাই ও আনসিল করা হচ্ছে...";
+  statusMsg.textContent = "খামের সিল খোলা হচ্ছে...";
 
   try {
-    const response = await fetch(`./${encodeURIComponent(letterId)}.enc`, {
-      cache: "no-store"
-    });
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status} (ফাইল পাওয়া যায়নি)`);
-    }
-
-    const rawBuffer = await response.arrayBuffer();
+    const rawBuffer = await getBundleBuffer(letterId, fileName);
     const decryptedPayload = await decryptBundle(rawBuffer, passphrase);
 
-    renderDecryptedLetter(decryptedPayload);
     statusMsg.textContent = "";
+    openInsideEnvelope(decryptedPayload);
   } catch (err) {
-    lockLetterView(false);
+    closeEnvelopeView(false);
     const reason = err && err.message ? err.message : "ডিক্রিপ্ট ত্রুটি";
-    statusMsg.textContent = `খোলা যায়নি (${reason})। পাসওয়ার্ড বা ফাইল ফরম্যাট যাচাই করুন।`;
+    statusMsg.textContent = `খোলা যায়নি (${reason})। পাসওয়ার্ড যাচাই করুন।`;
   } finally {
     unlockBtn.disabled = false;
   }
@@ -334,7 +400,7 @@ async function handleUnlock() {
 if (letterSelect) {
   letterSelect.addEventListener("change", () => {
     syncLetterSelectionUI();
-    lockLetterView(true);
+    closeEnvelopeView(true);
   });
 }
 
@@ -360,7 +426,7 @@ if (unlockBtn) {
 
 if (resealBtn) {
   resealBtn.addEventListener("click", () => {
-    lockLetterView(true);
+    closeEnvelopeView(true);
   });
 }
 
@@ -376,4 +442,4 @@ if (photoFrame) {
 }
 
 syncLetterSelectionUI();
-populateAvailableLetters();
+fastScanLetters();
