@@ -3,58 +3,85 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sealed Letters — আনিস অভি</title>
+  <title>For You — Sealed Letters</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <main class="vault">
-    <header class="vault-header">
-      <p class="eyebrow">AES-256-GCM · PER-LETTER VAULT</p>
-      <h1>Sealed Letters</h1>
-      <p class="subtitle">Choose a letter or scan a QR link, enter that letter's passphrase, and view or listen locally.</p>
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <main class="keepsake-shell">
+    <header class="hero">
+      <p class="eyebrow">PRIVATE KEEPSAKE VAULT</p>
+      <h1>Letters &amp; Voice Notes</h1>
+      <p class="subtitle">
+        Every sealed envelope holds both a handwritten letter and my voice. Enter its secret passphrase to break the seal.
+      </p>
     </header>
 
-    <section class="list-panel" aria-label="Available letters">
-      <div class="panel-top">
-        <span class="panel-label">Shared Letters</span>
+    <section class="shelf-card" aria-label="Available letters">
+      <div class="shelf-top">
+        <span class="shelf-label">Your Letters</span>
         <span id="qr-badge" class="qr-badge hidden"></span>
       </div>
       <div id="letter-list" class="letter-list"></div>
     </section>
 
-    <form id="unlock-form" class="unlock-box" autocomplete="off">
-      <label for="passphrase">Passphrase for <strong id="selected-letter-name">selected letter</strong></label>
+    <!-- 2D Envelope Stage -->
+    <section id="envelope-stage" class="envelope-stage" aria-label="Sealed letter envelope">
+      <div id="envelope" class="envelope">
+        <div class="envelope-back"></div>
+
+        <!-- Letter paper that slides out on unlock -->
+        <article id="letter-sheet" class="letter-sheet hidden">
+          <div class="sheet-header">
+            <div>
+              <p class="sheet-tag">UNSEALED LETTER</p>
+              <h2 id="decrypted-title" class="sheet-title">Letter</h2>
+            </div>
+            <button id="lock-btn" type="button" class="seal-again-btn">Seal Again</button>
+          </div>
+
+          <div id="audio-wrap" class="media-block hidden">
+            <p class="media-label">Listen to Voiceover</p>
+            <audio id="voice-player" controls preload="metadata"></audio>
+          </div>
+
+          <div id="photo-wrap" class="media-block hidden">
+            <p class="media-label">Handwritten Letter</p>
+            <div class="photo-frame">
+              <img id="letter-photo" alt="Decrypted handwritten letter" />
+            </div>
+          </div>
+        </article>
+
+        <div class="envelope-front"></div>
+        <div class="envelope-flap"></div>
+        <div id="wax-seal" class="wax-seal" aria-hidden="true">
+          <span>♥</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Passphrase Form -->
+    <form id="unlock-form" class="key-card" autocomplete="off">
+      <label for="passphrase">
+        Passphrase for <strong id="selected-letter-name">this letter</strong>
+      </label>
       <div class="input-row">
         <input
           id="passphrase"
           type="password"
-          placeholder="Enter passphrase for this letter..."
+          placeholder="Enter passphrase to break the seal..."
           required
         />
-        <button id="toggle-vis" type="button" aria-label="Toggle passphrase visibility">
-          Show
-        </button>
+        <button id="toggle-vis" type="button" class="ghost-btn">Show</button>
       </div>
-      <button id="unlock-btn" type="submit" class="primary-btn">Unseal Letter</button>
+      <button id="unlock-btn" type="submit" class="primary-btn">Break Seal &amp; Open</button>
       <p id="status" class="status" role="status" aria-live="polite"></p>
     </form>
-
-    <article id="letter-output" class="letter-card hidden">
-      <div class="letter-meta">
-        <span id="decrypted-title">UNSEALED</span>
-        <button id="lock-btn" type="button" class="ghost-btn">Lock Again</button>
-      </div>
-
-      <div id="audio-wrap" class="audio-wrap hidden">
-        <p class="media-heading">Voiceover Recitation</p>
-        <audio id="voice-player" controls preload="metadata"></audio>
-      </div>
-
-      <div id="photo-wrap" class="photo-wrap hidden">
-        <p class="media-heading">Letter Photo</p>
-        <img id="letter-photo" alt="Decrypted handwritten letter" />
-      </div>
-    </article>
   </main>
 
   <script src="app.js"></script>
