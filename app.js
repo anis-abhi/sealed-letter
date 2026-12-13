@@ -245,7 +245,7 @@ async function decryptJsonBundle(bundleJson, passphrase) {
 async function decryptBinaryBundle(arrayBuffer, passphrase) {
   const bytes = new Uint8Array(arrayBuffer);
   if (bytes.length < SALT_LENGTH + IV_LENGTH + 16) {
-    throw new Error("Bundle too short");
+    throw new Error(`Bundle too short (${bytes.length}B)`);
   }
 
   const salt = bytes.slice(0, SALT_LENGTH);
@@ -350,8 +350,8 @@ async function getBundleBuffer(letterId, fileName) {
     return bundleCache.get(cacheKey);
   }
 
-  const response = await fetch(`./${encodeURIComponent(fileName)}`, {
-    cache: "default"
+  const response = await fetch(`./${encodeURIComponent(fileName)}?v=${Date.now()}`, {
+    cache: "no-store"
   });
   if (!response.ok) {
     throw new Error(`HTTP ${response.status} (${fileName} পাওয়া যায়নি)`);
@@ -393,8 +393,11 @@ async function handleUnlock() {
     openInsideEnvelope(decryptedPayload);
   } catch (err) {
     closeEnvelopeView(false);
-    const reason = err && err.message ? err.message : "ডিক্রিপ্ট ত্রুটি";
-    statusMsg.textContent = `খোলা যায়নি (${reason})। পাসওয়ার্ড যাচাই করুন।`;
+    const errName = err && err.name ? err.name : "Error";
+    const errMsg = err && err.message ? err.message : "ডিক্রিপ্ট ত্রুটি";
+    const cachedBuf = bundleCache.get(`${letterId}:${fileName}`);
+    const byteInfo = cachedBuf ? ` · ${cachedBuf.byteLength}B` : "";
+    statusMsg.textContent = `খোলা যায়নি (${errName}: ${errMsg}${byteInfo})। পাসওয়ার্ড যাচাই করুন।`;
   } finally {
     unlockBtn.disabled = false;
   }
