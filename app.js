@@ -19,11 +19,13 @@ const photoBlock = document.getElementById("photo-block");
 const photoFrame = document.getElementById("photo-frame");
 const letterCanvas = document.getElementById("letter-canvas");
 
-const MAX_LETTERS_TO_SCAN = 30;
+const MAX_LETTERS_TO_SCAN = 50;
 const DEFAULT_ITERATIONS = 250000;
 
+let availableLetters = [];
+
 function getSelectedLetterId() {
-  return letterSelect && letterSelect.value ? letterSelect.value : "01";
+  return letterSelect && letterSelect.value ? letterSelect.value : "";
 }
 
 function clearDecryptedMedia() {
@@ -64,6 +66,14 @@ function lockLetterView(clearPassphrase = false) {
 
 function syncLetterSelectionUI() {
   const id = getSelectedLetterId();
+  if (!id) {
+    if (activeLetterLabel) activeLetterLabel.textContent = "(--)";
+    if (stampNumberEl) stampNumberEl.textContent = "--";
+    if (unlockBtn) unlockBtn.disabled = true;
+    return;
+  }
+
+  if (unlockBtn) unlockBtn.disabled = false;
   if (activeLetterLabel) {
     activeLetterLabel.textContent = `(Letter ${id})`;
   }
@@ -91,39 +101,53 @@ async function bundleExists(id) {
   }
 }
 
-async function populateAvailableLetters() {
+function renderDropdownOptions(ids, preferredValue = "") {
   if (!letterSelect) return;
 
-  const previousValue = letterSelect.value || "01";
-  const foundIds = [];
+  availableLetters = ids;
+  letterSelect.innerHTML = "";
 
-  for (let i = 1; i <= MAX_LETTERS_TO_SCAN; i += 1) {
-    const id = String(i).padStart(2, "0");
-    const exists = await bundleExists(id);
-    if (exists) {
-      foundIds.push(id);
-    } else if (foundIds.length > 0 && i > Number(foundIds[foundIds.length - 1]) + 2) {
-      break;
-    }
+  if (!ids.length) {
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "কোনো চিঠি আপলোড করা নেই";
+    letterSelect.appendChild(opt);
+    letterSelect.disabled = true;
+    syncLetterSelectionUI();
+    return;
   }
 
-  const idsToShow = foundIds.length > 0 ? foundIds : ["01"];
-
-  letterSelect.innerHTML = "";
-  for (const id of idsToShow) {
+  letterSelect.disabled = false;
+  for (const id of ids) {
     const option = document.createElement("option");
     option.value = id;
     option.textContent = `Letter ${id}`;
     letterSelect.appendChild(option);
   }
 
-  if (idsToShow.includes(previousValue)) {
-    letterSelect.value = previousValue;
+  if (preferredValue && ids.includes(preferredValue)) {
+    letterSelect.value = preferredValue;
   } else {
-    letterSelect.value = idsToShow[0];
+    letterSelect.value = ids[0];
   }
 
   syncLetterSelectionUI();
+}
+
+async function populateAvailableLetters() {
+  if (!letterSelect) return;
+
+  const previousValue = letterSelect.value || "";
+  const foundIds = [];
+
+  for (let i = 1; i <= MAX_LETTERS_TO_SCAN; i += 1) {
+    const id = String(i).padStart(2, "0");
+    if (await bundleExists(id)) {
+      foundIds.push(id);
+    }
+  }
+
+  renderDropdownOptions(foundIds, previousValue);
 }
 
 function base64ToBytes(b64) {
@@ -266,6 +290,11 @@ function renderDecryptedLetter(payload) {
 async function handleUnlock() {
   const letterId = getSelectedLetterId();
   const passphrase = passphraseInput ? passphraseInput.value : "";
+
+  if (!letterId || !availableLetters.includes(letterId)) {
+    statusMsg.textContent = "কোনো সক্রিয় চিঠি পাওয়া যায়নি।";
+    return;
+  }
 
   if (!passphrase.trim()) {
     statusMsg.textContent = "অনুগ্রহ করে চিঠির পাসওয়ার্ড লিখুন।";
