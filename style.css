@@ -126,20 +126,21 @@ body {
   color: #ffffff;
 }
 
+/* Envelope Visual */
 .envelope-card {
   padding: 14px;
 }
 
 .envelope-visual {
   position: relative;
-  min-height: 220px;
+  min-height: 255px;
   border-radius: 16px;
   background: linear-gradient(155deg, #9e113f 0%, #580721 100%);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding: 20px;
+  padding: 16px 18px;
 }
 
 .envelope-flap {
@@ -147,7 +148,7 @@ body {
   top: 0;
   left: 0;
   right: 0;
-  height: 115px;
+  height: 110px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.18));
   clip-path: polygon(0 0, 100% 0, 50% 100%);
   pointer-events: none;
@@ -155,11 +156,11 @@ body {
 
 .envelope-stamp {
   position: absolute;
-  top: 16px;
+  top: 14px;
   right: 16px;
   border: 1.5px dashed rgba(255, 255, 255, 0.55);
   border-radius: 8px;
-  padding: 6px 10px;
+  padding: 5px 9px;
   text-align: center;
   font-family: "Plus Jakarta Sans", sans-serif;
   color: #ffe4ec;
@@ -168,47 +169,86 @@ body {
 
 .envelope-stamp span {
   display: block;
-  font-size: 0.62rem;
+  font-size: 0.6rem;
   letter-spacing: 0.14em;
 }
 
 .envelope-stamp strong {
-  font-size: 0.92rem;
+  font-size: 0.88rem;
 }
 
 .wax-seal {
   position: absolute;
-  top: 90px;
+  top: 84px;
   left: 50%;
   transform: translateX(-50%);
-  width: 54px;
-  height: 54px;
+  width: 50px;
+  height: 50px;
   border-radius: 50%;
   background: radial-gradient(circle at 30% 30%, #fb7185, #881337);
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
   display: grid;
   place-items: center;
   color: #fff1f2;
-  font-size: 1.2rem;
+  font-size: 1.15rem;
+  pointer-events: none;
 }
 
-.envelope-lines {
+/* Sender & Recipient Addresses */
+.envelope-bottom-row {
+  position: relative;
+  z-index: 2;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 45%;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 96px;
 }
 
-.envelope-lines span {
-  height: 4px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.25);
+.sender-box {
+  flex: 0 0 auto;
+  max-width: 34%;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.28);
+  color: rgba(255, 241, 246, 0.88);
 }
 
-.envelope-lines span:last-child {
-  width: 72%;
+.recipient-box {
+  flex: 1 1 auto;
+  max-width: 63%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px dashed rgba(255, 255, 255, 0.22);
+  color: #fff5f8;
 }
 
+.address-heading {
+  font-family: "Hind Siliguri", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #fbcfe8;
+  margin-bottom: 2px;
+}
+
+.sender-lines {
+  font-family: "Plus Jakarta Sans", "Hind Siliguri", sans-serif;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: rgba(255, 241, 246, 0.9);
+}
+
+.recipient-script {
+  font-family: "Galada", "Hind Siliguri", cursive;
+  font-size: 0.78rem;
+  line-height: 1.42;
+  letter-spacing: 0.01em;
+  color: #fff7fa;
+}
+
+/* Auth Card */
 .auth-header {
   display: flex;
   align-items: center;
@@ -291,6 +331,7 @@ body {
   color: #fda4af;
 }
 
+/* Unsealed Letter Card */
 .unsealed-card {
   background: var(--cream-card);
   color: var(--ink-dark);
