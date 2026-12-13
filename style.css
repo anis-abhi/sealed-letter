@@ -11,11 +11,11 @@
 }
 
 :root {
-  --bg-dark: #12060b;
-  --bg-card: #1d0b12;
-  --bg-elevated: #281019;
+  --bg-dark: #11050a;
+  --bg-card: #1b0910;
+  --bg-elevated: #280f18;
   --rose-primary: #b51247;
-  --rose-deep: #6b0929;
+  --rose-deep: #590621;
   --rose-accent: #fb7185;
   --cream-card: #fbf3ea;
   --ink-light: #f8f1ee;
@@ -32,7 +32,7 @@
 
 body {
   min-height: 100vh;
-  background: radial-gradient(circle at top, #2d0917 0%, var(--bg-dark) 62%);
+  background: radial-gradient(circle at top, #2e0817 0%, var(--bg-dark) 65%);
   color: var(--ink-light);
   font-family: "Hind Siliguri", "Plus Jakarta Sans", sans-serif;
   line-height: 1.65;
@@ -79,7 +79,7 @@ body {
   border: 1px solid var(--border-subtle);
   border-radius: 20px;
   padding: 18px;
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
 }
 
 .letter-selector {
@@ -124,7 +124,7 @@ body {
   font-weight: 700;
   cursor: pointer;
   outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .letter-dropdown:hover,
@@ -138,21 +138,36 @@ body {
   color: #ffffff;
 }
 
-/* Envelope Visual */
+/* Realistic Postal Envelope */
 .envelope-card {
   padding: 14px;
 }
 
 .envelope-visual {
   position: relative;
-  min-height: 252px;
+  min-height: 274px;
   border-radius: 16px;
-  background: linear-gradient(155deg, #9e113f 0%, #580721 100%);
+  background:
+    radial-gradient(circle at 75% 22%, rgba(255, 214, 228, 0.12), transparent 48%),
+    linear-gradient(155deg, #a31242 0%, #690827 52%, #430418 100%);
+  border: 1px solid rgba(255, 228, 236, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -18px 28px rgba(0, 0, 0, 0.35),
+    0 12px 26px rgba(0, 0, 0, 0.45);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding: 14px 16px;
+  padding: 14px 14px 16px 16px;
+}
+
+.envelope-airmail-strip {
+  position: absolute;
+  inset: 6px;
+  border-radius: 12px;
+  border: 1px dashed rgba(255, 228, 236, 0.22);
+  pointer-events: none;
 }
 
 .envelope-flap {
@@ -160,29 +175,55 @@ body {
   top: 0;
   left: 0;
   right: 0;
-  height: 108px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.18));
+  height: 112px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(30, 2, 11, 0.28) 100%);
   clip-path: polygon(0 0, 100% 0, 50% 100%);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
   pointer-events: none;
+}
+
+.envelope-crease-left,
+.envelope-crease-right {
+  position: absolute;
+  bottom: 0;
+  width: 52%;
+  height: 125px;
+  background: rgba(0, 0, 0, 0.11);
+  pointer-events: none;
+}
+
+.envelope-crease-left {
+  left: 0;
+  clip-path: polygon(0 100%, 0 12%, 100% 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.envelope-crease-right {
+  right: 0;
+  clip-path: polygon(100% 100%, 100% 12%, 0 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .envelope-stamp {
   position: absolute;
-  top: 14px;
+  top: 15px;
   right: 16px;
-  border: 1.5px dashed rgba(255, 255, 255, 0.55);
+  border: 1.5px dashed rgba(255, 240, 245, 0.65);
   border-radius: 8px;
   padding: 5px 9px;
   text-align: center;
   font-family: "Plus Jakarta Sans", sans-serif;
   color: #ffe4ec;
-  background: rgba(0, 0, 0, 0.18);
+  background: rgba(20, 3, 9, 0.28);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+  z-index: 2;
 }
 
 .envelope-stamp span {
   display: block;
-  font-size: 0.6rem;
-  letter-spacing: 0.14em;
+  font-size: 0.58rem;
+  letter-spacing: 0.16em;
+  opacity: 0.9;
 }
 
 .envelope-stamp strong {
@@ -191,55 +232,68 @@ body {
 
 .wax-seal {
   position: absolute;
-  top: 82px;
+  top: 84px;
   left: 50%;
   transform: translateX(-50%);
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: radial-gradient(circle at 30% 30%, #fb7185, #881337);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+  background: radial-gradient(circle at 32% 28%, #fb7185 0%, #be123c 55%, #6b0924 100%);
+  box-shadow:
+    0 8px 18px rgba(0, 0, 0, 0.48),
+    inset 0 2px 4px rgba(255, 255, 255, 0.35),
+    inset 0 -3px 6px rgba(35, 2, 12, 0.6);
   display: grid;
   place-items: center;
-  color: #fff1f2;
-  font-size: 1.1rem;
+  z-index: 2;
   pointer-events: none;
 }
 
-/* Sender & Recipient Addresses */
-.envelope-bottom-row {
+.wax-seal-inner {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 228, 236, 0.35);
+  display: grid;
+  place-items: center;
+  color: #fff1f2;
+  font-size: 1rem;
+}
+
+/* Sender (bottom-left) & Recipient (far bottom-right) */
+.envelope-addresses {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 14px;
-  margin-top: 104px;
+  gap: 10px;
+  margin-top: 118px;
 }
 
 .sender-box {
   flex: 0 0 auto;
-  max-width: 28%;
-  padding-top: 6px;
-  border-top: 1px solid rgba(255, 255, 255, 0.28);
-  color: rgba(255, 241, 246, 0.88);
+  max-width: 26%;
+  padding-top: 5px;
+  border-top: 1px solid rgba(255, 240, 245, 0.32);
+  color: rgba(255, 241, 246, 0.9);
 }
 
 .recipient-box {
   flex: 0 1 auto;
-  max-width: 58%;
+  max-width: 55%;
   margin-left: auto;
-  text-align: left;
+  margin-top: 14px;
   padding: 6px 8px;
   border-radius: 8px;
-  background: rgba(0, 0, 0, 0.14);
-  border: 1px dashed rgba(255, 255, 255, 0.2);
-  color: #fff5f8;
+  background: rgba(18, 3, 8, 0.24);
+  border: 1px solid rgba(255, 240, 245, 0.16);
+  color: #fff6f9;
 }
 
 .address-heading {
   font-family: "Hind Siliguri", sans-serif;
-  font-size: 0.64rem;
+  font-size: 0.62rem;
   font-weight: 700;
   line-height: 1.25;
   color: #fbcfe8;
@@ -248,16 +302,16 @@ body {
 
 .sender-lines {
   font-family: "Plus Jakarta Sans", "Hind Siliguri", sans-serif;
-  font-size: 0.64rem;
+  font-size: 0.62rem;
   line-height: 1.32;
   color: rgba(255, 241, 246, 0.9);
 }
 
 .recipient-script {
   font-family: "SaeedHastolipi", "SolaimanLipi", "Hind Siliguri", sans-serif;
-  font-size: 0.64rem;
+  font-size: 0.62rem;
   line-height: 1.36;
-  color: #fff7fa;
+  color: #fff8fa;
 }
 
 /* Auth Card */
