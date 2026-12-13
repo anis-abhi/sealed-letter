@@ -19,6 +19,9 @@ const photoBlock = document.getElementById("photo-block");
 const photoFrame = document.getElementById("photo-frame");
 const letterCanvas = document.getElementById("letter-canvas");
 
+const MAX_LETTERS_TO_SCAN = 30;
+const DEFAULT_ITERATIONS = 250000;
+
 function getSelectedLetterId() {
   return letterSelect && letterSelect.value ? letterSelect.value : "01";
 }
@@ -69,8 +72,63 @@ function syncLetterSelectionUI() {
   }
 }
 
+async function bundleExists(id) {
+  try {
+    const res = await fetch(`./${encodeURIComponent(id)}.enc`, {
+      method: "HEAD",
+      cache: "no-store"
+    });
+    if (res.ok) return true;
+    if (res.status === 405) {
+      const getRes = await fetch(`./${encodeURIComponent(id)}.enc`, {
+        cache: "no-store"
+      });
+      return getRes.ok;
+    }
+    return false;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function populateAvailableLetters() {
+  if (!letterSelect) return;
+
+  const previousValue = letterSelect.value || "01";
+  const foundIds = [];
+
+  for (let i = 1; i <= MAX_LETTERS_TO_SCAN; i += 1) {
+    const id = String(i).padStart(2, "0");
+    const exists = await bundleExists(id);
+    if (exists) {
+      foundIds.push(id);
+    } else if (foundIds.length > 0 && i > Number(foundIds[foundIds.length - 1]) + 2) {
+      break;
+    }
+  }
+
+  const idsToShow = foundIds.length > 0 ? foundIds : ["01"];
+
+  letterSelect.innerHTML = "";
+  for (const id of idsToShow) {
+    const option = document.createElement("option");
+    option.value = id;
+    option.textContent = `Letter ${id}`;
+    letterSelect.appendChild(option);
+  }
+
+  if (idsToShow.includes(previousValue)) {
+    letterSelect.value = previousValue;
+  } else {
+    letterSelect.value = idsToShow[0];
+  }
+
+  syncLetterSelectionUI();
+}
+
 function base64ToBytes(b64) {
-  const binary = atob(b64);
+  const clean = String(b64 || "").replace(/\s+/g, "");
+  const binary = atob(clean);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) {
     bytes[i] = binary.charCodeAt(i);
@@ -78,7 +136,7 @@ function base64ToBytes(b64) {
   return bytes;
 }
 
-async function deriveAesKey(passphrase, saltBytes, iterations = 250000) {
+async function deriveAesKey(passphrase, saltBytes, iterations = DEFAULT_ITERATIONS) {
   const enc = new TextEncoder();
   const keyMaterial = await crypto.subtle.importKey(
     "raw",
@@ -102,15 +160,19 @@ async function deriveAesKey(passphrase, saltBytes, iterations = 250000) {
   );
 }
 
-async function decryptBundle(bundleJson, passphrase) {
-  if (!bundleJson || !bundleJson.salt || !bundleJson.iv || !bundleJson.data) {
-    throw new Error("Invalid bundle format");
+async function decryptJsonBundle(bundleJson, passphrase) {
+  const saltB64 = bundleJson.salt || bundleJson.s;
+  const ivB64 = bundleJson.iv || bundleJson.nonce || bundleJson.n;
+  const dataB64 = bundleJson.data || bundleJson.ciphertext || bundleJson.ct || bundleJson.payload;
+
+  if (!saltB64 || !ivB64 || !dataB64) {
+    throw new Error("Unsupported JSON bundle fields");
   }
 
-  const salt = base64ToBytes(bundleJson.salt);
-  const iv = base64ToBytes(bundleJson.iv);
-  const cipherBytes = base64ToBytes(bundleJson.data);
-  const iterations = Number(bundleJson.iterations) || 250000;
+  const salt = base64ToBytes(saltB64);
+  const iv = base64ToBytes(ivB64);
+  const cipherBytes = base64ToBytes(dataB64);
+  const iterations = Number(bundleJson.iterations || bundleJson.iter) || DEFAULT_ITERATIONS;
 
   const key = await deriveAesKey(passphrase, salt, iterations);
   const plainBuffer = await crypto.subtle.decrypt(
@@ -121,6 +183,36 @@ async function decryptBundle(bundleJson, passphrase) {
 
   const decoder = new TextDecoder();
   return JSON.parse(decoder.decode(plainBuffer));
+}
+
+async function decryptBinaryBundle(arrayBuffer, passphrase) {
+  const bytes = new Uint8Array(arrayBuffer);
+  if (bytes.length < 16 + 12 + 16) {
+    throw new Error("Bundle too short");
+  }
+
+  const salt = bytes.slice(0, 16);
+  const iv = bytes.slice(16, 28);
+  const cipherBytes = bytes.slice(28);
+
+  const key = await deriveAesKey(passphrase, salt, DEFAULT_ITERATIONS);
+  const plainBuffer = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv },
+    key,
+    cipherBytes
+  );
+
+  const decoder = new TextDecoder();
+  return JSON.parse(decoder.decode(plainBuffer));
+}
+
+async function decryptBundle(rawTextOrBuffer, passphrase) {
+  const text = new TextDecoder().decode(rawTextOrBuffer).trim();
+  if (text.startsWith("{")) {
+    const parsedJson = JSON.parse(text);
+    return decryptJsonBundle(parsedJson, passphrase);
+  }
+  return decryptBinaryBundle(rawTextOrBuffer, passphrase);
 }
 
 function renderPhotoToCanvas(photoSrc) {
@@ -148,8 +240,8 @@ function renderDecryptedLetter(payload) {
   clearDecryptedMedia();
 
   const title = payload.title || `Letter ${getSelectedLetterId()}`;
-  const bodyText = payload.body || payload.text || payload.letter || "";
-  const audioSrc = payload.audioDataUrl || payload.audio || "";
+  const bodyText = payload.body || payload.text || payload.letter || payload.message || "";
+  const audioSrc = payload.audioDataUrl || payload.audio || payload.voice || "";
   const photoSrc = payload.photoDataUrl || payload.photo || payload.image || "";
 
   if (letterTitleEl) letterTitleEl.textContent = title;
@@ -193,17 +285,18 @@ async function handleUnlock() {
       cache: "no-store"
     });
     if (!response.ok) {
-      throw new Error("Bundle not found");
+      throw new Error(`HTTP ${response.status} (ফাইল পাওয়া যায়নি)`);
     }
 
-    const bundle = await response.json();
-    const decryptedPayload = await decryptBundle(bundle, passphrase);
+    const rawBuffer = await response.arrayBuffer();
+    const decryptedPayload = await decryptBundle(rawBuffer, passphrase);
 
     renderDecryptedLetter(decryptedPayload);
     statusMsg.textContent = "";
   } catch (err) {
     lockLetterView(false);
-    statusMsg.textContent = "পাসওয়ার্ড ভুল অথবা ফাইলটি ডিক্রিপ্ট করা যায়নি।";
+    const reason = err && err.message ? err.message : "ডিক্রিপ্ট ত্রুটি";
+    statusMsg.textContent = `খোলা যায়নি (${reason})। পাসওয়ার্ড বা ফাইল ফরম্যাট যাচাই করুন।`;
   } finally {
     unlockBtn.disabled = false;
   }
@@ -254,3 +347,4 @@ if (photoFrame) {
 }
 
 syncLetterSelectionUI();
+populateAvailableLetters();
