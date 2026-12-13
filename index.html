@@ -24,7 +24,7 @@
         <label for="letter-select" class="selector-label">আপনার চিঠি</label>
         <div class="select-wrap">
           <select id="letter-select" class="letter-dropdown" aria-label="চিঠি নির্বাচন করুন">
-            <option value="01">Letter 01</option>
+            <option value="">চিঠি খোঁজা হচ্ছে...</option>
           </select>
         </div>
       </div>
@@ -32,14 +32,21 @@
 
     <section class="card envelope-card" aria-label="সিল করা খাম">
       <div class="envelope-visual" id="envelope-visual">
-        <div class="envelope-flap"></div>
+        <div class="envelope-airmail-strip" aria-hidden="true"></div>
+        <div class="envelope-flap" aria-hidden="true"></div>
+        <div class="envelope-crease-left" aria-hidden="true"></div>
+        <div class="envelope-crease-right" aria-hidden="true"></div>
+
         <div class="envelope-stamp">
           <span>POST</span>
           <strong>01</strong>
         </div>
-        <div class="wax-seal" aria-hidden="true">✦</div>
 
-        <div class="envelope-bottom-row">
+        <div class="wax-seal" aria-hidden="true">
+          <span class="wax-seal-inner">✦</span>
+        </div>
+
+        <div class="envelope-addresses">
           <div class="sender-box" aria-label="প্রেরকের ঠিকানা">
             <p class="address-heading">প্রেরক,</p>
             <p class="sender-lines">Stranger,<br />Rangpur</p>
@@ -62,7 +69,7 @@
     <section class="card auth-card" id="auth-section" aria-label="পাসওয়ার্ড যাচাই">
       <div class="auth-header">
         <label for="passphrase-input" class="auth-title">চিঠির পাসওয়ার্ড</label>
-        <span id="active-letter-label" class="letter-badge">(Letter 01)</span>
+        <span id="active-letter-label" class="letter-badge">(--)</span>
       </div>
 
       <div class="input-row">
