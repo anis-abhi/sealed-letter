@@ -1,6 +1,13 @@
 {
   "books": [],
-  "movies": [],
+  "movies": [
+    {
+      "title": "Bethlehem Kudumba Unit — Dir. Girish A.D",
+      "date": "2026-12-14",
+      "rating": 5,
+      "note": "Girish A.D.’s Bethlehem Kudumba Unit is a warm, deeply comforting romantic drama that finds quiet magic in everyday neighborhood life. Set within a tight-knit Kerala parish, the film follows college student Ashley (Mamitha Baiju) and her older, music-loving neighbor Justin (Nivin Pauly) as an unexpected bond forms between them—forcing both to navigate a significant age gap, family expectations, and local gossip."
+    }
+  ],
   "places": [],
   "pdfs": [],
   "notes": []
