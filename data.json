@@ -1,5 +1,12 @@
 {
-  "books": [],
+  "books": [
+    {
+      "title": "The Outsider-Albert Camus",
+      "date": "2026-12-14",
+      "rating": 5,
+      "note": "A gripping, razor-sharp classic you can finish in a single sitting.\nSet in 1940s Algiers, Albert Camus’s The Outsider (also known as The Stranger) follows Meursault, a detached young man who drifts through life without performing the emotions society expects of him. After he fails to cry at his mother’s funeral and later commits a sudden, senseless murder on a sun-drenched beach, his subsequent trial turns into a chilling indictment of his refusal to conform rather than the crime itself.\nCamus writes in spare, hypnotic prose that pulls you effortlessly into Meursault’s unvarnished worldview. Despite tackling heavy themes of absurdism, alienation, and social hypocrisy, the novella never feels bogged down by philosophy. While Meursault’s extreme apathy can make him a frustrating protagonist, his radical honesty makes the story impossible to forget."
+    }
+  ],
   "movies": [
     {
       "title": "Bethlehem Kudumba Unit — Dir. Girish A.D",
