@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Site editor</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap" style="max-width:560px">
+  <div class="card"><h2>Site editor</h2>
+    <div class="form">
+      <input id="owner" placeholder="GitHub username" autocapitalize="off">
+      <input id="repo" placeholder="Repository name" autocapitalize="off">
+      <input id="token" type="password" placeholder="GitHub token">
+      <label class="sub"><input type="checkbox" id="keep" style="width:auto"> Remember on my own phone</label>
+    </div>
+  </div>
+  <p id="msg" class="card" style="margin-top:10px" role="status">Ready.</p>
+
+  <div class="card" style="margin-top:10px"><span class="label">Add to journal</span>
+    <form class="form" id="add">
+      <select id="type"><option value="books">Book</option><option value="movies">Movie</option><option value="places">Place</option></select>
+      <input id="title" placeholder="Name" required>
+      <input id="date" type="date" required>
+      <select id="rating"><option value="0">No rating</option><option value="1">1 star</option><option value="2">2 stars</option><option value="3">3 stars</option><option value="4">4 stars</option><option value="5">5 stars</option></select>
+      <textarea id="note" rows="4" placeholder="Review or memory"></textarea>
+      <button class="btn">Publish</button>
+    </form></div>
+
+  <div class="card" style="margin-top:10px"><span class="label">Upload a PDF or note (public)</span>
+    <form class="form" id="up">
+      <select id="group"><option value="pdfs">PDF</option><option value="notes">Note</option></select>
+      <input id="name" placeholder="Title" required>
+      <input id="doc" type="file" accept=".pdf" required>
+      <button class="btn">Upload</button>
+    </form></div>
+
+  <div class="card" style="margin-top:10px"><span class="label">Change slider photos</span>
+    <form class="form" id="pic">
+      <select id="slot"><option value="1">Photo 1</option><option value="2">Photo 2</option><option value="3">Photo 3</option></select>
+      <input id="img" type="file" accept="image/*" required>
+      <button class="btn">Upload photo</button>
+    </form></div>
+
+  <div class="card" style="margin-top:10px"><span class="label">Remove entries</span>
+    <button class="btn" id="load" style="margin-top:12px">Show my entries</button><div id="list"></div></div>
+</main>
+<script src="admin.js"></script>
+</body>
+</html>
