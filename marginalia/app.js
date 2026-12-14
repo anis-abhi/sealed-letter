@@ -2,6 +2,11 @@ const letterSelect = document.getElementById("letter-select");
 const activeLetterLabel = document.getElementById("active-letter-label");
 const stampNumberEl = document.querySelector(".envelope-stamp strong");
 
+const senderHeadingEl = document.getElementById("sender-heading");
+const senderLinesEl = document.getElementById("sender-lines");
+const recipientHeadingEl = document.getElementById("recipient-heading");
+const recipientScriptEl = document.getElementById("recipient-script");
+
 const envelopeVisual = document.getElementById("envelope-visual");
 const insideLetter = document.getElementById("inside-letter");
 const authSection = document.getElementById("auth-section");
@@ -29,6 +34,18 @@ const SALT_LENGTH = 16;
 const IV_LENGTH = 12;
 const CACHE_KEY = "sealed_letters_cache_v2";
 
+const ADDRESSES_BY_LETTER = {
+  "01": {
+    senderHeading: "প্রেরক,",
+    senderLines: "Stranger,\nRangpur",
+    recipientHeading: "প্রাপক-",
+    recipientScript:
+      "আইরিন লাবণ্য,\nইংরেজি ভাষা ও সাহিত্য,\nবেগম রোকেয়া বিশ্ববিদ্যালয়,রংপুর\nসেশনঃ২০২২-২৩\nরংপুর-৫৪০৪"
+  }
+};
+
+const DEFAULT_ADDRESS = ADDRESSES_BY_LETTER["01"];
+
 const bundleCache = new Map();
 let availableLetterFiles = new Map([["01", "01.enc"]]);
 
@@ -39,6 +56,14 @@ function getSelectedLetterId() {
 function getSelectedFileName() {
   const id = getSelectedLetterId();
   return availableLetterFiles.get(id) || `${id}.enc`;
+}
+
+function renderEnvelopeAddresses(letterId = "01") {
+  const address = ADDRESSES_BY_LETTER[letterId] || DEFAULT_ADDRESS;
+  if (senderHeadingEl) senderHeadingEl.textContent = address.senderHeading;
+  if (senderLinesEl) senderLinesEl.textContent = address.senderLines;
+  if (recipientHeadingEl) recipientHeadingEl.textContent = address.recipientHeading;
+  if (recipientScriptEl) recipientScriptEl.textContent = address.recipientScript;
 }
 
 function clearDecryptedMedia() {
@@ -90,6 +115,7 @@ function syncLetterSelectionUI() {
   if (!id) {
     if (activeLetterLabel) activeLetterLabel.textContent = "(--)";
     if (stampNumberEl) stampNumberEl.textContent = "--";
+    renderEnvelopeAddresses("01");
     return;
   }
 
@@ -99,6 +125,7 @@ function syncLetterSelectionUI() {
   if (stampNumberEl) {
     stampNumberEl.textContent = id;
   }
+  renderEnvelopeAddresses(id);
 }
 
 async function probeFile(fileName) {
