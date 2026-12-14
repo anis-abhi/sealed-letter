@@ -38,7 +38,7 @@ const ADDRESSES_BY_LETTER = {
   "01": {
     senderHeading: "প্রেরক,",
     senderLines: "Stranger,\nRangpur",
-    recipientHeading: "প্রাপক-",
+    recipientHeading: "প্রাপক,",
     recipientScript:
       "আইরিন লাবণ্য,\nইংরেজি ভাষা ও সাহিত্য,\nবেগম রোকেয়া বিশ্ববিদ্যালয়,রংপুর\nসেশনঃ২০২২-২৩\nরংপুর-৫৪০৪"
   }
