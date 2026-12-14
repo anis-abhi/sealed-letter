@@ -376,11 +376,15 @@ body {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 8px;
-  font-size: clamp(0.6rem, 2.9vw, 0.82rem);
+  gap: 12px;
+  font-size: clamp(0.6rem, 2.7vw, 0.82rem);
 }
 
-.sender-box { position: relative; padding: 9px 0 0; }
+.sender-box {
+  position: relative;
+  flex: 0 0 auto;
+  padding: 9px 0 0;
+}
 
 .sender-box::before {
   content: "";
@@ -393,16 +397,24 @@ body {
 }
 
 .recipient-box {
-  padding: 8px 10px;
+  margin-left: auto;
+  max-width: 72%;
+  padding: 9px 12px;
   border: 1px solid rgba(255, 215, 225, 0.28);
   border-radius: 10px;
   background: rgba(60, 0, 22, 0.32);
+  text-align: left;
 }
 
 .address-heading { margin: 0 0 2px; font-weight: 700; }
 
 .sender-lines,
-.recipient-script { margin: 0; line-height: 1.6; color: rgba(255, 240, 244, 0.93); }
+.recipient-script {
+  margin: 0;
+  line-height: 1.65;
+  color: rgba(255, 240, 244, 0.93);
+  white-space: pre-line;
+}
 
 /* Unlocked Letter Inside Envelope */
 .inside-letter {
